@@ -1,0 +1,68 @@
+
+name: Build SINA AI APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout SINA AI
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Cordova
+        run: npm install -g cordova@13
+
+      - name: Create SINA AI
+        run: cordova create app com.sinanazeri.sinaai "SINA AI"
+
+      - name: Copy HTML
+        run: cp index.html app/www/index.html
+
+      - name: Configure Android 12 minimum
+        run: |
+          sed -i '/<\/widget>/i\
+          <preference name="android-minSdkVersion" value="31" />' app/config.xml
+
+      - name: Add Android platform
+        run: |
+          cd app
+          cordova platform add android@15.1.0
+
+      - name: Build APK
+        run: |
+          cd app
+          cordova build android --debug
+
+      - name: Upload SINA AI APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SINA-AI-APK
+          path: app/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
